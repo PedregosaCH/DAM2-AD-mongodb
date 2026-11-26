@@ -77,6 +77,22 @@ Dentro de `mongosh`:
 load("/tmp/soluciones.js");
 ```
 
+El archivo `soluciones.js` incluye operaciones de práctica que modifican datos e índices:
+
+- Los ejercicios del bloque 4 usan la colección `productos_practica`.
+- Los ejercicios 65 y 66 crean índices en `productos`.
+- El ejercicio 67 crea un índice único sobre `codigo`; si ya existe otro documento con el mismo código en `productos`, la creación del índice puede fallar.
+- El ejercicio 68 recrea la colección `usuarios` y el ejercicio 70 modifica sus reglas de validación.
+- Las operaciones de prueba pueden generar errores controlados, por ejemplo al insertar datos duplicados o documentos que no cumplen la validación.
+
+Si se ejecuta varias veces, algunas operaciones pueden modificar datos de forma acumulativa o mostrar errores esperados. Para repetir la práctica desde un estado inicial limpio, reinicia los contenedores y elimina el volumen local:
+
+```powershell
+docker compose down
+Remove-Item -Recurse -Force data
+docker compose up -d
+```
+
 ### 5. Comprobar los datos
 
 ```javascript
