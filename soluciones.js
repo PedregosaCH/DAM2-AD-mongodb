@@ -1,9 +1,10 @@
 // ============================================================
 // DAM2 - ACCESO A DATOS
-// PRÁCTICA MONGODB - TIENDA ONLINE
+// PRACTICA MONGODB - TIENDA ONLINE
+// Ejecutar con mongosh.
 // ============================================================
-// Nombre:
-// Fecha:
+// Nombre: Daniel Pedregosa
+// Fecha: 26/11/2026
 //
 // Escribe debajo de cada enunciado la consulta correspondiente.
 // Utiliza la chuleta de MongoDB como referencia.
@@ -13,150 +14,324 @@
 // ============================================================
 
 // 1. Muestra todas las bases de datos disponibles.
+db.adminCommand({ listDatabases: 1, nameOnly: true });
 
 // 2. Selecciona la base de datos `tienda`.
+db = db.getSiblingDB("tienda");
+var productos = db.getCollection("productos");
+var practicas = db.getCollection("productos_practica");
 
 // 3. Lista todas sus colecciones.
+db.getCollectionNames();
 
-// 4. Averigua cuántos documentos tiene cada colección.
+// 4. Averigua cuantos documentos tiene cada coleccion.
+db.getCollectionNames().forEach(function (nombre) {
+    print(nombre + ": " + db.getCollection(nombre).countDocuments());
+});
 
 // 5. Muestra todos los productos registrados.
+productos.find({});
 
-// 6. Obtén un único producto.
+// 6. Obtiene un unico producto.
+productos.findOne({});
 
-// 7. Descubre qué categorías de productos existen.
+// 7. Descubre que categorias de productos existen.
+productos.distinct("categoria");
 
-// 8. Muestra únicamente el nombre y el precio de todos los
-// productos, sin mostrar su _id.
+// 8. Muestra unicamente el nombre y el precio, sin el _id.
+productos.find({}, { _id: 0, nombre: 1, precio: 1 });
 
 // BLOQUE 2. CONSULTAS Y FILTROS
 // ============================================================
 
-// 9. Busca todos los productos de informática.
+// 9. Busca todos los productos de informatica.
+productos.find({ categoria: "informatica" });
 
-// 10. Encuentra los productos cuyo precio sea superior a 100 €.
+// 10. Encuentra los productos cuyo precio sea superior a 100 euros.
+productos.find({ precio: { $gt: 100 } });
 
-// 11. Busca los productos que cuestan entre 50 € y 500 €,
-// ambos incluidos.
+// 11. Busca productos entre 50 y 500 euros, ambos incluidos.
+productos.find({ precio: { $gte: 50, $lte: 500 } });
 
 // 12. Localiza los productos que no tienen stock.
+productos.find({ stock: 0 });
 
-// 13. Encuentra los productos con stock superior a 10 unidades
-// y precio inferior a 100 €.
+// 13. Stock superior a 10 unidades y precio inferior a 100 euros.
+productos.find({ stock: { $gt: 10 }, precio: { $lt: 100 } });
 
-// 14. Busca productos pertenecientes a las categorías
-// `audio` o `movil`.
+// 14. Productos de las categorias audio o movil.
+productos.find({ categoria: { $in: ["audio", "movil"] } });
 
-// 15. Encuentra los productos que no pertenecen
-// a la categoría `informatica`.
+// 15. Productos que no pertenecen a la categoria informatica.
+productos.find({ categoria: { $ne: "informatica" } });
 
-// 16. Busca productos que cuesten menos de 30 € o tengan
-// más de 50 unidades en stock.
+// 16. Precio inferior a 30 euros o mas de 50 unidades en stock.
+productos.find({
+    $or: [{ precio: { $lt: 30 } }, { stock: { $gt: 50 } }],
+});
 
-// 17. Encuentra productos cuyo precio no sea superior a 100 €.
+// 17. Productos cuyo precio no sea superior a 100 euros.
+productos.find({ precio: { $not: { $gt: 100 } } });
 
-// 18. Localiza todos los productos cuyo nombre contenga
-// la palabra `móvil`, sin distinguir mayúsculas de minúsculas.
+// 18. El nombre contiene "movil", sin distinguir mayusculas/minusculas.
+productos.find({ nombre: /móvil/i });
 
-// BLOQUE 3. CAMPOS, TIPOS Y ORDENACIÓN
+// BLOQUE 3. CAMPOS, TIPOS Y ORDENACION
 // ============================================================
 
-// 19. Encuentra los productos que tienen el campo `descuento`.
+// 19. Productos que tienen el campo descuento.
+productos.find({ descuento: { $exists: true } });
 
-// 20. Busca los productos que no tienen descuento definido.
+// 20. Productos que no tienen definido el campo descuento.
+productos.find({ descuento: { $exists: false } });
 
-// 21. Comprueba qué productos tienen el precio almacenado
-// como número.
+// 21. Productos cuyo precio esta almacenado como numero.
+productos.find({ precio: { $type: "number" } });
 
-// 22. Encuentra los productos cuyo precio de venta
-// sea superior a su coste.
+// 22. Productos cuyo precio de venta es superior a su coste.
+productos.find({ $expr: { $gt: ["$precio", "$coste"] } });
 
-// 23. Ordena los productos del más barato al más caro.
+// 23. Ordena los productos del mas barato al mas caro.
+productos.find({}).sort({ precio: 1 });
 
-// 24. Obtén los tres productos más caros.
+// 24. Obtiene los tres productos mas caros.
+productos.find({}).sort({ precio: -1 }).limit(3);
 
-// 25. Muestra los tres productos más baratos que tengan stock.
+// 25. Tres productos mas baratos que tengan stock.
+productos.find({ stock: { $gt: 0 } }).sort({ precio: 1 }).limit(3);
 
-// 26. Implementa una paginación que muestre tres productos
-// por página, ordenados por _id.
-// Obtén las páginas 1, 2 y 3.
+// 26. Paginas de tres productos, ordenados por _id: paginas 1, 2 y 3.
+[1, 2, 3].forEach(function (pagina) {
+    print("Pagina " + pagina);
+    productos
+        .find({})
+        .sort({ _id: 1 })
+        .skip((pagina - 1) * 3)
+        .limit(3)
+        .forEach(print);
+});
 
-// BLOQUE 4. INSERCIÓN Y ACTUALIZACIÓN
+// BLOQUE 4. INSERCION Y ACTUALIZACION
 // ============================================================
 // IMPORTANTE: trabaja sobre una colección de prácticas.
 
-// 27. Inserta un producto nuevo con código, nombre, categoría,
-// precio, coste, stock y etiquetas.
+// 27. Inserta un producto nuevo con codigo, nombre, categoria, precio,
+// coste, stock y etiquetas.
+practicas.insertOne({
+    codigo: "PR001",
+    nombre: "Teclado mecanico de practicas",
+    categoria: "informatica",
+    precio: 79.99,
+    coste: 45,
+    stock: 8,
+    etiquetas: ["gaming", "oficina"],
+    valoraciones: [
+        { usuario: "ana", nota: 3 },
+        { usuario: "luis", nota: 5 },
+    ],
+});
 
-// 28. Inserta cinco productos adicionales en una única operación.
+// 28. Inserta cinco productos adicionales en una unica operacion.
+practicas.insertMany([
+    {
+        codigo: "PR002",
+        nombre: "Raton de practicas",
+        categoria: "informatica",
+        precio: 24.99,
+        coste: 12,
+        stock: 15,
+        etiquetas: ["gaming"],
+    },
+    {
+        codigo: "PR003",
+        nombre: "Altavoz de practicas",
+        categoria: "audio",
+        precio: 39.99,
+        coste: 20,
+        stock: 0,
+        etiquetas: ["audio"],
+    },
+    {
+        codigo: "PR004",
+        nombre: "Funda de practicas",
+        categoria: "movil",
+        precio: 12.5,
+        coste: 4,
+        stock: 30,
+        etiquetas: ["movil", "oficina"],
+    },
+    {
+        codigo: "PR005",
+        nombre: "Monitor de practicas",
+        categoria: "informatica",
+        precio: 149.99,
+        coste: 110,
+        stock: 6,
+        etiquetas: ["oficina"],
+    },
+    {
+        codigo: "PR006",
+        nombre: "Cable de practicas",
+        categoria: "accesorios",
+        precio: 8.99,
+        coste: 2,
+        stock: 0,
+        etiquetas: ["accesorios"],
+    },
+]);
 
 // 29. Cambia el precio de uno de los productos insertados.
+practicas.updateOne({ codigo: "PR001" }, { $set: { precio: 74.99 } });
 
 // 30. Incrementa en 20 unidades su stock.
+practicas.updateOne({ codigo: "PR001" }, { $inc: { stock: 20 } });
 
-// 31. Reduce el precio de todos los productos de una categoría
-// multiplicándolo por 0.9.
+// 31. Reduce un 10% el precio de todos los productos de una categoria.
+practicas.updateMany(
+    { categoria: "informatica" },
+    { $mul: { precio: 0.9 } },
+);
 
-// 32. Añade un campo `activo` con valor true
-// a todos los productos.
+// 32. Anade el campo activo con valor true a todos los productos de prueba.
+practicas.updateMany({}, { $set: { activo: true } });
 
-// 33. Cambia el nombre del campo `activo` por `disponible`.
+// 33. Cambia el nombre del campo activo por disponible.
+practicas.updateMany({}, { $rename: { activo: "disponible" } });
 
-// 34. Elimina el campo `disponible` de un producto.
+// 34. Elimina el campo disponible de un producto.
+practicas.updateOne({ codigo: "PR001" }, { $unset: { disponible: "" } });
 
-// 35. Realiza una operación upsert sobre un producto
-// con código `P999`.
-// Si existe, actualízalo; si no, insértalo.
+// 35. Upsert de P999: actualiza si existe o lo inserta si no existe.
+practicas.updateOne(
+    { codigo: "P999" },
+    {
+        $set: {
+            nombre: "Producto upsert",
+            categoria: "pruebas",
+            precio: 19.99,
+            coste: 10,
+            stock: 5,
+            etiquetas: ["practica"],
+        },
+    },
+    { upsert: true },
+);
 
-// 36. Sustituye completamente uno de los documentos de prueba,
-// conservando su _id.
+// 36. Sustituye completamente PR002. Al omitir _id, MongoDB conserva el actual.
+practicas.replaceOne(
+    { codigo: "PR002" },
+    {
+        codigo: "PR002",
+        nombre: "Raton sustituido",
+        categoria: "informatica",
+        precio: 29.99,
+        coste: 14,
+        stock: 18,
+        etiquetas: ["oficina"],
+    },
+);
 
 // BLOQUE 5. ELIMINACIÓN
 // ============================================================
 
-// 37. Elimina un producto concreto utilizando su código.
+// 37. Elimina un producto concreto de prueba utilizando su codigo.
+practicas.deleteOne({ codigo: "PR006" });
 
 // 38. Elimina todos los productos de prueba cuyo stock sea cero.
+practicas.deleteMany({ stock: 0 });
 
-// 39. Crea una colección temporal, inserta varios documentos
-// y vacíala sin eliminar la colección.
+// 39. Crea una coleccion temporal, inserta documentos y la vacia
+// sin eliminar la coleccion.
+var temporal = db.getCollection("temporal_practica");
+if (!db.getCollectionNames().includes("temporal_practica")) {
+    db.createCollection("temporal_practica");
+}
+temporal.insertMany([
+    { nombre: "Temporal 1" },
+    { nombre: "Temporal 2" },
+    { nombre: "Temporal 3" },
+]);
+temporal.deleteMany({});
 
-// 40. Elimina completamente la colección temporal.
+// 40. Elimina completamente la coleccion temporal.
+temporal.drop();
 
 // BLOQUE 6. ARRAYS Y DOCUMENTOS ANIDADOS
 // ============================================================
 
-// 41. Busca todos los productos que tengan la etiqueta `gaming`.
+// 41. Busca productos con la etiqueta gaming.
+productos.find({ etiquetas: "gaming" });
 
-// 42. Encuentra productos que tengan simultáneamente
-// las etiquetas `gaming` y `oficina`.
+// 42. Productos que tienen simultaneamente gaming y oficina.
+productos.find({ etiquetas: { $all: ["gaming", "oficina"] } });
 
-// 43. Busca productos que tengan exactamente dos etiquetas.
+// 43. Productos que tienen exactamente dos etiquetas.
+productos.find({ etiquetas: { $size: 2 } });
 
-// 44. Añade una etiqueta `destacado` a un producto.
+// 44. Anade la etiqueta destacado a un producto.
+productos.updateOne(
+    { codigo: "P001" },
+    { $push: { etiquetas: "destacado" } },
+);
 
-// 45. Intenta añadir de nuevo `destacado`, evitando duplicados.
+// 45. Anade destacado evitando que se duplique.
+productos.updateOne(
+    { codigo: "P001" },
+    { $addToSet: { etiquetas: "destacado" } },
+);
 
-// 46. Elimina la etiqueta `destacado`.
+// 46. Elimina la etiqueta destacado.
+productos.updateOne(
+    { codigo: "P001" },
+    { $pull: { etiquetas: "destacado" } },
+);
 
-// 47. Añade varias etiquetas en una única operación.
+// 47. Anade varias etiquetas en una unica operacion, sin duplicados.
+productos.updateOne(
+    { codigo: "P001" },
+    { $addToSet: { etiquetas: { $each: ["oferta", "novedad"] } } },
+);
 
-// 48. Añade al producto P001 dos valoraciones,
-// cada una con usuario y nota.
+// 48. Anade dos valoraciones al producto P001.
+productos.updateOne(
+    { codigo: "P001" },
+    {
+        $push: {
+            valoraciones: {
+                $each: [
+                    { usuario: "ana", nota: 4 },
+                    { usuario: "luis", nota: 5 },
+                ],
+            },
+        },
+    },
+);
 
-// 49. Busca productos con alguna valoración
-// de nota igual o superior a 4.
+// 49. Productos con alguna valoracion de nota igual o superior a 4.
+productos.find({ "valoraciones.nota": { $gte: 4 } });
 
-// 50. Busca productos que tengan una valoración realizada
-// por `ana` con nota superior o igual a 4.
-// Ambas condiciones deben cumplirse en la misma valoración.
+// 50. Usuario ana con nota >= 4 dentro de la misma valoracion.
+productos.find({
+    valoraciones: { $elemMatch: { usuario: "ana", nota: { $gte: 4 } } },
+});
 
-// 51. Modifica la nota de una valoración concreta
-// dentro del array.
+// 51. Modifica a 5 la nota 4 de la valoracion de ana en P001.
+productos.updateOne(
+    { codigo: "P001" },
+    { $set: { "valoraciones.$[valoracion].nota": 5 } },
+    {
+        arrayFilters: [
+            { "valoracion.usuario": "ana", "valoracion.nota": 4 },
+        ],
+    },
+);
 
-// 52. Incrementa en una unidad las notas de todas
-// las valoraciones de un producto de prueba,
-// sin superar el valor máximo permitido.
+// 52. Incrementa las notas de PR001 sin superar el maximo establecido (5).
+practicas.updateOne(
+    { codigo: "PR001" },
+    { $inc: { "valoraciones.$[valoracion].nota": 1 } },
+    { arrayFilters: [{ "valoracion.nota": { $lt: 5 } }] },
+);
 
 // BLOQUE 7. AGREGACIONES
 // ============================================================
